@@ -1,0 +1,48 @@
+groups:
+  - name: ai-workforce-platform.rules
+    interval: 30s
+    rules:
+      - alert: AuditChainTamperDetected
+        expr: workforce_audit_chain_valid == 0
+        for: 0m
+        labels:
+          severity: critical
+          component: audit-ledger
+          team: security-compliance
+        annotations:
+          summary: "SHA-256 audit chain tamper detected on {{ $labels.instance }}"
+          description: "The tamper-evident SHA-256 hash chain failed integrity verification. Freeze automated handoffs and inspect /api/v1/audit/verify immediately."
+          runbook_url: "https://github.com/adamblansett/ai-workforce-platform/blob/main/docs/walkthroughs/COMPLIANCE_DSAR_3MIN.md"
+
+      - alert: HITLQueueBacklogHigh
+        expr: sum by (workflow, required_role) (workforce_hitl_pending) > 10
+        for: 10m
+        labels:
+          severity: warning
+          component: hitl-gate
+          team: workforce-ops
+        annotations:
+          summary: "High HTTP 409 HITL approval backlog for {{ $labels.workflow }} ({{ $labels.required_role }})"
+          description: "More than 10 inter-agent handoffs have been waiting for {{ $labels.required_role }} sign-off on {{ $labels.workflow }} for over 10 minutes."
+
+      - alert: InterAgentDLQGrowing
+        expr: sum by (workflow) (increase(workforce_dlq_depth[15m])) > 0 or sum by (workflow) (workforce_dlq_depth) >= 5
+        for: 5m
+        labels:
+          severity: warning
+          component: handoff-dlq
+          team: platform-sre
+        annotations:
+          summary: "Dead-letter queue growing for workflow {{ $labels.workflow }}"
+          description: "Failed inter-agent deliveries are accumulating in /api/v1/dlq for {{ $labels.workflow }}. Check schema contract versions and HMAC signing secret rotation."
+
+      - alert: HandoffLatencyP95High
+        expr: histogram_quantile(0.95, sum by (workflow, le) (rate(workforce_handoff_duration_seconds_bucket[5m]))) > 0.75
+        for: 5m
+        labels:
+          severity: warning
+          component: handoff-router
+          team: platform-sre
+        annotations:
+          summary: "p95 handoff latency exceeded 750ms for {{ $labels.workflow }}"
+          description: "The 95th percentile end-to-end processing latency for {{ $labels.workflow }} is {{ $value | humanizeDuration }} over the last 5 minutes."

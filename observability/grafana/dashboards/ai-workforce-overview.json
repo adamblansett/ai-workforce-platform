@@ -1,0 +1,160 @@
+{
+  "uid": "ai-workforce-overview",
+  "title": "AI Workforce Platform — Inter-Agent Handoff Overview",
+  "description": "Real-time request rate, p95 latency, signed handoff throughput, dead-letter queue depth, and Phase 1-3 active agent health.",
+  "tags": ["ai-workforce", "phase3", "handoffs", "prometheus"],
+  "timezone": "utc",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "editable": true,
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "datasource",
+        "type": "datasource",
+        "query": "prometheus",
+        "current": {
+          "text": "Prometheus",
+          "value": "Prometheus"
+        }
+      },
+      {
+        "name": "workflow",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "query": "label_values(workforce_handoffs_total, workflow)",
+        "includeAll": true,
+        "multi": true
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Signed Handoff Request Rate (req/s)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (workflow, status) (rate(workforce_handoffs_total{workflow=~\"$workflow\"}[5m]))",
+          "legendFormat": "{{workflow}} ({{status}})"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "Handoff End-to-End Latency (p95)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (workflow, le) (rate(workforce_handoff_duration_seconds_bucket{workflow=~\"$workflow\"}[5m])))",
+          "legendFormat": "p95 {{workflow}}"
+        },
+        {
+          "refId": "B",
+          "expr": "histogram_quantile(0.50, sum by (workflow, le) (rate(workforce_handoff_duration_seconds_bucket{workflow=~\"$workflow\"}[5m])))",
+          "legendFormat": "p50 {{workflow}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 0.5 },
+              { "color": "red", "value": 1.0 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "Accepted Handoff Throughput by Agent Pair",
+      "type": "barchart",
+      "gridPos": { "h": 8, "w": 10, "x": 0, "y": 8 },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (source_agent, target_agent) (increase(workforce_handoffs_total{status=\"accepted\"}[1h]))",
+          "legendFormat": "{{source_agent}} -> {{target_agent}}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Dead-Letter Queue (DLQ) Depth",
+      "type": "stat",
+      "gridPos": { "h": 8, "w": 6, "x": 10, "y": 8 },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (workflow) (workforce_dlq_depth)",
+          "legendFormat": "{{workflow}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 1 },
+              { "color": "red", "value": 5 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 5,
+      "title": "Active AI Workforce Agent Health (Phase 1-3)",
+      "type": "table",
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 8 },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "workforce_agent_up",
+          "instant": true,
+          "legendFormat": "{{agent}} ({{phase}})"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": { "text": "DOWN", "color": "red" },
+                "1": { "text": "HEALTHY", "color": "green" }
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
