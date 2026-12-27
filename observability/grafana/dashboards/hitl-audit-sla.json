@@ -1,0 +1,144 @@
+{
+  "uid": "ai-workforce-hitl-audit-sla",
+  "title": "AI Workforce Platform — HITL Queue, DSAR SLAs & Audit Integrity",
+  "description": "Monitors HTTP 409 HITL approval queue wait times, GDPR/CCPA DSAR SLA countdowns, and SHA-256 tamper-evident audit chain verification status.",
+  "tags": ["ai-workforce", "hitl", "compliance", "audit", "sla"],
+  "timezone": "utc",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "editable": true,
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "datasource",
+        "type": "datasource",
+        "query": "prometheus",
+        "current": {
+          "text": "Prometheus",
+          "value": "Prometheus"
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "SHA-256 Audit Chain Verification Status",
+      "type": "stat",
+      "gridPos": { "h": 6, "w": 6, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "workforce_audit_chain_valid",
+          "legendFormat": "Audit Chain Integrity"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": { "text": "TAMPER DETECTED", "color": "red" },
+                "1": { "text": "VERIFIED INTACT", "color": "green" }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "Audit Ledger Total Chained Entries",
+      "type": "stat",
+      "gridPos": { "h": 6, "w": 6, "x": 6, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "workforce_audit_chain_entries_total",
+          "legendFormat": "Total Entries"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "HTTP 409 HITL Pending Approvals by Role",
+      "type": "bargauge",
+      "gridPos": { "h": 6, "w": 12, "x": 12, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "workforce_hitl_pending",
+          "legendFormat": "{{workflow}} ({{required_role}})"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 5 },
+              { "color": "red", "value": 15 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "HITL Approval Queue Wait Time (p95)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 6 },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (workflow, required_role, le) (rate(workforce_hitl_wait_seconds_bucket[15m])))",
+          "legendFormat": "p95 wait {{workflow}} ({{required_role}})"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "title": "DSAR SLA Countdown (Hours Remaining)",
+      "type": "table",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 6 },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "workforce_dsar_sla_remaining_seconds / 3600",
+          "instant": true,
+          "legendFormat": "{{dsar_id}} ({{jurisdiction}})"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "h",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "yellow", "value": 48 },
+              { "color": "green", "value": 168 }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

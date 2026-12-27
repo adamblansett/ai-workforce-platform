@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Lint, Typecheck, Test, Demo & Helm
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install package and dev dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Run Ruff lint
+        run: ruff check src tests scripts
+
+      - name: Run Mypy strict type check
+        run: mypy src
+
+      - name: Run Pytest suite
+        run: pytest -v
+
+      - name: Run 3-minute prospect walkthrough demo
+        run: python scripts/run_walkthrough_demo.py
+
+      - name: Validate Helm umbrella chart (if Helm is available)
+        run: |
+          if command -v helm >/dev/null 2>&1; then
+            echo "Verifying secrets.enforceNonDefault guard blocks default placeholder values..."
+            if helm template workforce deploy/helm/ai-workforce-umbrella >/dev/null 2>&1; then
+              echo "ERROR: Expected default placeholder secrets to fail helm template!"
+              exit 1
+            fi
+            echo "Running helm lint and helm template with non-default secrets..."
+            helm lint deploy/helm/ai-workforce-umbrella \
+              --set secrets.signingSecret=ci-ephemeral-signing-secret-2026 \
+              --set secrets.webhookApiKey=ci-ephemeral-webhook-key-2026
+            helm template workforce deploy/helm/ai-workforce-umbrella \
+              --set secrets.signingSecret=ci-ephemeral-signing-secret-2026 \
+              --set secrets.webhookApiKey=ci-ephemeral-webhook-key-2026 >/dev/null
+          else
+            echo "helm CLI not installed on runner; skipping helm lint."
+          fi

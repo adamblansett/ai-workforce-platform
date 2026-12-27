@@ -1,0 +1,99 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "ai-workforce-umbrella.fullname" . }}
+  labels:
+    {{- include "ai-workforce-umbrella.labels" . | nindent 4 }}
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.replicaCount }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "ai-workforce-umbrella.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      annotations:
+        {{- toYaml .Values.podAnnotations | nindent 8 }}
+      labels:
+        {{- include "ai-workforce-umbrella.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: handoff-orchestrator
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      automountServiceAccountToken: {{ .Values.serviceAccount.automount }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: workforce-orchestrator
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.targetPort }}
+              protocol: TCP
+          env:
+            - name: WORKFORCE_SIGNING_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "ai-workforce-umbrella.secretName" . }}
+                  key: WORKFORCE_SIGNING_SECRET
+            - name: WORKFORCE_WEBHOOK_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "ai-workforce-umbrella.secretName" . }}
+                  key: WORKFORCE_WEBHOOK_API_KEY
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: {{ .Values.observability.otelEndpoint | quote }}
+            - name: WORKFORCE_LOG_LEVEL
+              value: {{ .Values.observability.logLevel | quote }}
+            - name: WORKFORCE_HITL_PROCUREMENT_THRESHOLD_USD
+              value: {{ .Values.agents.phase3.aiWorkforceOrchestrator.hitlProcurementThresholdUsd | quote }}
+            - name: WORKFORCE_REPLAY_WINDOW_SECONDS
+              value: {{ .Values.agents.phase3.aiWorkforceOrchestrator.replayWindowSeconds | quote }}
+            - name: AGENT_PROCUREMENT_MANAGER_ENABLED
+              value: {{ .Values.agents.phase2.aiProcurementManager.enabled | quote }}
+            - name: AGENT_FINANCE_OPS_ENABLED
+              value: {{ .Values.agents.phase2.aiFinanceOps.enabled | quote }}
+            - name: AGENT_COMPLIANCE_AUDITOR_ENABLED
+              value: {{ .Values.agents.phase2.aiComplianceAuditor.enabled | quote }}
+            - name: AGENT_DATA_GOVERNANCE_ENABLED
+              value: {{ .Values.agents.phase2.aiDataGovernance.enabled | quote }}
+            - name: AGENT_QA_RELEASE_ENGINEER_ENABLED
+              value: {{ .Values.agents.phase2.aiQaReleaseEngineer.enabled | quote }}
+            - name: AGENT_IT_ADMIN_ENABLED
+              value: {{ .Values.agents.phase2.aiItAdmin.enabled | quote }}
+            - name: AGENT_EXECUTIVE_ASSISTANT_ENABLED
+              value: {{ .Values.agents.phase1.aiExecutiveAssistant.enabled | quote }}
+            - name: AGENT_SALES_SDR_ENABLED
+              value: {{ .Values.agents.phase1.aiSalesSdr.enabled | quote }}
+            - name: AGENT_CUSTOMER_SUPPORT_ENABLED
+              value: {{ .Values.agents.phase1.aiCustomerSupport.enabled | quote }}
+          livenessProbe:
+            httpGet:
+              path: {{ .Values.probes.liveness.path }}
+              port: http
+            initialDelaySeconds: {{ .Values.probes.liveness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.probes.liveness.periodSeconds }}
+            timeoutSeconds: {{ .Values.probes.liveness.timeoutSeconds }}
+            failureThreshold: {{ .Values.probes.liveness.failureThreshold }}
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.probes.readiness.path }}
+              port: http
+            initialDelaySeconds: {{ .Values.probes.readiness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.probes.readiness.periodSeconds }}
+            timeoutSeconds: {{ .Values.probes.readiness.timeoutSeconds }}
+            failureThreshold: {{ .Values.probes.readiness.failureThreshold }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
