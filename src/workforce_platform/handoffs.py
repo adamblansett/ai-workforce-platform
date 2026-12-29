@@ -933,3 +933,91 @@ class HandoffEngine:
             audit_valid=verification.valid,
             audit_length=verification.total_entries,
         )
+
+    def replay_dlq(self, dlq_id: str, *, actor: str = "operator") -> dict[str, Any]:
+        """Mark a DLQ entry as replayed and append a tamper-evident audit entry."""
+        with self._lock:
+            target_idx: int | None = None
+            target: DeadLetterEntry | None = None
+            for idx, entry in enumerate(self._dlq):
+                if entry.dlq_id == dlq_id:
+                    target_idx = idx
+                    target = entry
+                    break
+            if target_idx is None or target is None:
+                raise KeyError(f"Unknown DLQ entry '{dlq_id}'")
+            self._dlq.pop(target_idx)
+
+        audit_rec = self.audit_chain.append(
+            workflow=target.workflow,
+            event_type="dlq.replay.v1",
+            delivery_id=target.delivery_id or target.dlq_id,
+            correlation_id=target.correlation_id or target.dlq_id,
+            source_agent="ai-workforce-platform",
+            target_agent=target.workflow,
+            outcome="dlq_replayed",
+            details={
+                "dlq_id": target.dlq_id,
+                "original_error_code": target.error_code,
+                "replayed_by": actor,
+            },
+        )
+        return {
+            "status": "replayed",
+            "dlq_id": target.dlq_id,
+            "workflow": target.workflow,
+            "replayed_by": actor,
+            "audit_index": audit_rec.index,
+            "audit_hash": audit_rec.entry_hash,
+        }
+
+    def approve_handoff(
+        self,
+        workflow: WorkflowName,
+        *,
+        correlation_id: str,
+        initiator_id: str,
+        approval: HITLApproval,
+    ) -> dict[str, Any]:
+        """Record an explicit SoD-checked HITL approval for a pending handoff."""
+        if approval.approver_id == initiator_id:
+            raise PermissionError(
+                f"Segregation of Duties violation: approver '{approval.approver_id}' "
+                f"cannot match initiator '{initiator_id}'."
+            )
+        spec = WORKFLOW_SPECS[workflow]
+        key = (workflow.value, correlation_id)
+        with self._lock:
+            resolved = self._pending_hitl.pop(key, None)
+        if resolved is not None:
+            wait_seconds = max(0.0, time.monotonic() - resolved.created_monotonic)
+            self.metrics.observe_hitl_wait(workflow.value, resolved.required_role, wait_seconds)
+
+        audit_rec = self.audit_chain.append(
+            workflow=workflow.value,
+            event_type="hitl.approved.v1",
+            delivery_id=approval.ticket_id,
+            correlation_id=correlation_id,
+            source_agent=spec.source_agent,
+            target_agent=spec.target_agent,
+            outcome="hitl_approved",
+            details={
+                "approver_id": approval.approver_id,
+                "approver_role": approval.approver_role,
+                "ticket_id": approval.ticket_id,
+                "initiator_id": initiator_id,
+                "had_pending_gate": resolved is not None,
+            },
+        )
+        return {
+            "status": "approved",
+            "workflow": workflow.value,
+            "correlation_id": correlation_id,
+            "ticket_id": approval.ticket_id,
+            "approver_id": approval.approver_id,
+            "approver_role": approval.approver_role,
+            "had_pending_gate": resolved is not None,
+            "audit_index": audit_rec.index,
+            "audit_hash": audit_rec.entry_hash,
+        }
+

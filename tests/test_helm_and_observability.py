@@ -38,8 +38,8 @@ def test_helm_chart_structure_and_metadata() -> None:
     chart = yaml.safe_load((HELM_DIR / "Chart.yaml").read_text(encoding="utf-8"))
     assert chart["apiVersion"] == "v2"
     assert chart["name"] == "ai-workforce-umbrella"
-    assert chart["version"] == "0.1.0"
-    assert chart["appVersion"] == "0.1.0"
+    assert chart["version"] == "0.3.0"
+    assert chart["appVersion"] == "0.3.0"
 
 
 def test_helm_values_security_posture_and_phase_agents() -> None:
