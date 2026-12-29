@@ -2,8 +2,8 @@ apiVersion: v2
 name: ai-workforce-umbrella
 description: Shared Phase 3 Kubernetes/Helm umbrella chart for the Autonomous AI Workforce platform (signed inter-agent handoffs, Phase 1-3 agent topology, and observability).
 type: application
-version: 0.1.0
-appVersion: "0.1.0"
+version: 0.3.0
+appVersion: "0.3.0"
 home: https://github.com/adamblansett/ai-workforce-platform
 sources:
   - https://github.com/adamblansett/ai-workforce-platform

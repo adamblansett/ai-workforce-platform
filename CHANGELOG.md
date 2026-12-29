@@ -5,6 +5,20 @@ All notable changes to `ai-workforce-platform` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-29
+
+### Added
+- **Phase 4 Policy & RBAC Control Plane (`src/workforce_platform/policy.py`):** Declarative tenant budget caps, allowed workflow pairs, and SoD rules exposed at `GET /api/v1/policies`, `POST /api/v1/policies`, and `POST /api/v1/policies/evaluate`.
+- **W3C Distributed Tracing (`src/workforce_platform/tracing.py`):** `TraceparentMiddleware` validating and propagating `traceparent` headers across all requests and handoff responses.
+- **DLQ Replay & HITL Approval Endpoints:** Added `POST /api/v1/dlq/{dlq_id}/replay` and SoD-checked `POST /api/v1/handoffs/{workflow}/approve`.
+- **GitOps Phase 4 Starter (`deploy/argocd/applicationset.yaml`):** ArgoCD `ApplicationSet` manifest targeting the Helm umbrella chart.
+
+## [0.2.0] - 2026-12-29
+
+### Added
+- **Live Multi-Service HTTP E2E Harness (`src/workforce_platform/e2e_harness.py`, `docker-compose.e2e.yml`, `tests/test_e2e_multi_service.py`):** Real TCP HTTP `uvicorn` harness testing all 3 signed `v1=` HMAC-SHA256 handoff flows, HTTP `409` HITL/SoD gating, DLQ capture & replay, SHA-256 audit chain integrity, and `/metrics`.
+- **Container & Supply Chain:** Added non-root Python 3.12 `Dockerfile`, `.github/workflows/publish-ghcr.yml` (GHCR push + SPDX SBOM + signed build provenance & SBOM attestations), and full 17-agent `ghcrImages` registry map in `deploy/helm/ai-workforce-umbrella/values.yaml`.
+
 ## [0.1.0] - 2026-12-27
 
 ### Added

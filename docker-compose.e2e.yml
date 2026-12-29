@@ -1,0 +1,32 @@
+services:
+  orchestrator:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      WORKFORCE_SIGNING_SECRET: ${WORKFORCE_SIGNING_SECRET:-e2e-signing-secret-change-in-prod}
+    ports:
+      - "8090:8000"
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  finance-ops-mock:
+    image: ghcr.io/adamblansett/ai-finance-ops-backend:latest
+    profiles: ["full-suite"]
+    ports:
+      - "8021:8000"
+
+  data-governance-mock:
+    image: ghcr.io/adamblansett/ai-data-governance-backend:latest
+    profiles: ["full-suite"]
+    ports:
+      - "8010:8000"
+
+  it-admin-mock:
+    image: ghcr.io/adamblansett/ai-it-admin-backend:latest
+    profiles: ["full-suite"]
+    ports:
+      - "8002:8000"

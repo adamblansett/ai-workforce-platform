@@ -155,3 +155,24 @@ agents:
       replicas: 2
       hitlProcurementThresholdUsd: 10000
       replayWindowSeconds: 300
+
+# Verified GHCR image references for one-command Helm umbrella installs
+ghcrImages:
+  ai-sdr: ghcr.io/adamblansett/ai-sdr-backend
+  ai-it-admin: ghcr.io/adamblansett/ai-it-admin-backend
+  ai-insurance-ops: ghcr.io/adamblansett/ai-insurance-ops-backend
+  ai-logistics-coordinator: ghcr.io/adamblansett/ai-logistics-coordinator-backend
+  ai-admin-agent: ghcr.io/adamblansett/ai-admin-agent-backend
+  ai-qa-release-engineer: ghcr.io/adamblansett/ai-qa-release-engineer-backend
+  ai-compliance-auditor: ghcr.io/adamblansett/ai-compliance-auditor-backend
+  ai-procurement-manager: ghcr.io/adamblansett/ai-procurement-manager-backend
+  ai-localization-manager: ghcr.io/adamblansett/ai-localization-manager-backend
+  ai-data-governance: ghcr.io/adamblansett/ai-data-governance-backend
+  ai-bookkeeper: ghcr.io/adamblansett/ai-bookkeeper-backend
+  ai-soc-analyst: ghcr.io/adamblansett/ai-soc-analyst-backend
+  ai-dba: ghcr.io/adamblansett/ai-dba-backend
+  ai-property-ops: ghcr.io/adamblansett/ai-property-ops-backend
+  ai-tech-writer: ghcr.io/adamblansett/ai-tech-writer-backend
+  ai-customer-success: ghcr.io/adamblansett/ai-customer-success-backend
+  ai-project-manager: ghcr.io/adamblansett/ai-project-manager-backend
+
