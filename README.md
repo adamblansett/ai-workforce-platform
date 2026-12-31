@@ -2,6 +2,9 @@
 
 Phase 3 Autonomous AI Workforce platform delivering **cryptographically signed inter-agent event handoffs**, a **hardened Kubernetes/Helm umbrella chart**, **Grafana/Prometheus/OpenTelemetry observability**, and **executable 3-minute prospect walkthrough demos**.
 
+> **Important Platform Disclaimer (No Compliance or Security Warranty):**
+> `ai-workforce-platform`—including its inter-agent handoff orchestration, Helm umbrella chart, and observability stack—is provided **"as is"**, without warranty of any kind, under the MIT License. Users are solely responsible for tenant isolation, secret management, human-in-the-loop (HITL) approval enforcement, and regulatory compliance in downstream domains.
+
 ## Architecture Overview
 
 | Pillar | Path | Capabilities |
